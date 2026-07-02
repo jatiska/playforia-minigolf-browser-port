@@ -1458,10 +1458,12 @@ export class DailyGame extends GolfGame {
     }
 
     /** Standard endStroke logic, then send a personal `game end` to finishers. */
-    protected override endStroke(player: Player, newPlayStatus: string): void {
+    protected override endStroke(player: Player, newPlayStatus: string, src: "s" | "k" = "s"): void {
         const id = this.getPlayerId(player);
         const myStatus = newPlayStatus.charAt(id);
-        this.playerStrokesThisTrack[id] = (this.playerStrokesThisTrack[id] ?? 0) + 1;
+        if (src === "s") {
+            this.playerStrokesThisTrack[id] = (this.playerStrokesThisTrack[id] ?? 0) + 1;
+        }
         const psArr = this.playStatus.split("");
         while (psArr.length < this.playStatusCapacity()) psArr.push("p");
         const resolvedStatus: "t" | "p" | "f" =
@@ -2079,10 +2081,10 @@ export class MultiGame extends GolfGame {
      * the same track. The `advanceTurn` call is a no-op when async or when
      * `nextTrack` already ran (`assignFirstTurn` will have set the new turn).
      */
-    protected override endStroke(player: Player, newPlayStatus: string): void {
+    protected override endStroke(player: Player, newPlayStatus: string, src: "s" | "k" = "s"): void {
         const id = this.getPlayerId(player);
         const wasTrack = this.currentTrack;
-        super.endStroke(player, newPlayStatus);
+        super.endStroke(player, newPlayStatus, src);
         if (this.currentTrack === wasTrack) this.advanceTurn(id);
     }
 
