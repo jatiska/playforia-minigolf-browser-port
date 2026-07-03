@@ -10,6 +10,7 @@
 
 import * as path from "node:path";
 import {
+    DailyGame,
     LOOKAHEAD_SAFETY_MS,
     MIN_LOOKAHEAD_TICKS,
     MultiGame,
@@ -134,6 +135,31 @@ async function main(): Promise<void> {
         throw new Error(`expected player 1 stroke count 1 after self hole-in src=s; got ${afterSelfHole[1]}`);
     }
     console.log("[OK] src=s hole-in still bumps stroke counter");
+
+    // DailyGame override must honour src=k (pre-fix always incremented strokes).
+    const dailyConn = mockConn();
+    const dailyPlayer = new Player(dailyConn, 3);
+    server.addPlayer(dailyPlayer);
+    const daily = new DailyGame(101, tm, "2026-07-03");
+    daily.joinDaily(dailyPlayer);
+    dailyPlayer.game = daily;
+    (daily as unknown as { playStatus: string }).playStatus = "f";
+    (daily as unknown as { playerStrokesThisTrack: number[] }).playerStrokesThisTrack = [0];
+    dailyConn.sent.length = 0;
+
+    daily.handlePacket(dailyPlayer, ["game", "endstroke", "0", "t", "k"]);
+    const dailyStrokes = (daily as unknown as { playerStrokesThisTrack: number[] }).playerStrokesThisTrack;
+    if (dailyStrokes[0] !== 0) {
+        throw new Error(`DailyGame: expected stroke count 0 after src=k; got ${dailyStrokes[0]}`);
+    }
+    const dailyEndstroke = endstrokeLines(dailyConn.sent).find((l) => l.startsWith("game\tendstroke\t0\t"));
+    if (!dailyEndstroke?.includes("\t0\tt")) {
+        throw new Error(`DailyGame: expected endstroke 0 0 t; got ${dailyEndstroke}`);
+    }
+    if (!dailyConn.sent.some((l) => l === "game\tend")) {
+        throw new Error("DailyGame: expected personal game end on krokkaus hole-in");
+    }
+    console.log("[OK] DailyGame src=k marks holed without bumping strokes");
 
     // Sanity: lookahead constants are exported for the peak-ping test.
     const expectedMin = MIN_LOOKAHEAD_TICKS;
