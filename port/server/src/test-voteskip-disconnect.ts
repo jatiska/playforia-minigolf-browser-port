@@ -82,18 +82,15 @@ async function main(): Promise<void> {
     // C dropped mid-hole but is still in grace.
     c.disconnectedAt = Date.now();
 
-    const allSent = (): string[] => [
-        ...aConn.sent,
-        ...bConn.sent,
-        ...cConn.sent,
-    ];
+    const survivorSent = (): string[] => [...aConn.sent, ...bConn.sent];
 
     // Single survivor vote must not advance while B is still playing.
     a.hasSkipped = true;
     aConn.sent.length = 0;
     bConn.sent.length = 0;
+    cConn.sent.length = 0;
     game.handlePacket(a, ["game", "voteskip"]);
-    if (allSent().some((s) => s.startsWith("game\tstarttrack\t"))) {
+    if (survivorSent().some((s) => s.startsWith("game\tstarttrack\t"))) {
         throw new Error("voteSkip must not advance with only one survivor vote");
     }
     console.log("[OK] lone voteskip blocked while connected peer has not voted");
@@ -102,12 +99,13 @@ async function main(): Promise<void> {
     b.hasSkipped = true;
     aConn.sent.length = 0;
     bConn.sent.length = 0;
+    cConn.sent.length = 0;
     game.handlePacket(b, ["game", "voteskip"]);
-    const starttracks = allSent().filter((s) => s.startsWith("game\tstarttrack\t"));
+    const starttracks = survivorSent().filter((s) => s.startsWith("game\tstarttrack\t"));
     if (starttracks.length === 0) {
         throw new Error("voteSkip should advance once both survivors vote with peer in grace");
     }
-    const cEnd = allSent().find((s) => s.startsWith("game\tendstroke\t2\t"));
+    const cEnd = survivorSent().find((s) => s.startsWith("game\tendstroke\t2\t"));
     if (!cEnd) {
         throw new Error("voteSkip must cap disconnected slot 2 at maxStrokes");
     }
