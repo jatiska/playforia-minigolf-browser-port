@@ -1450,6 +1450,10 @@ export class DailyGame extends GolfGame {
         this.writeAll(tabularize("game", "resetvoteskip"));
         this.markTrackStart();
         this.writeAll(this.formatStartTrack(buff, stats));
+        // Staying clients still have yesterday's `dailyDateKey` from the
+        // initial join; without this, finishing after rollover writes the
+        // result to the wrong localStorage key and the daily gate breaks.
+        this.writeAll(tabularize("game", "dailymode", this.dateKey));
     }
 
     /** Single track only - no auto-advance. */
