@@ -10,6 +10,7 @@
 import * as path from "node:path";
 import { WebSocket } from "ws";
 import { startServer, type RunningServer } from "./main.ts";
+import { todayDateKey } from "./server.ts";
 
 const PORT = 4248;
 const HOST = "127.0.0.1";
@@ -398,6 +399,16 @@ async function main(): Promise<void> {
                 `Pre-fix bug: broadcastStartTrack sized buff by players.length not numberIndex.`,
             );
         }
+
+        const today = todayDateKey();
+        const hDaily = await h.waitFor(
+            (s) => new RegExp(`^d \\d+ game\\tdailymode\\t${today.replace(/-/g, "\\-")}$`).test(s),
+            "H rollover dailymode",
+        );
+        if (!hDaily) {
+            throw new Error("H must receive dailymode with today's date after UTC rollover");
+        }
+        console.log("[OK] day rollover re-broadcasts dailymode to staying clients");
 
         // H tries to shoot. Pre-fix the server's beginstroke gate silently
         // rejected (playStatus too short for H's id). Reuse the encoded

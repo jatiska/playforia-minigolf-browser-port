@@ -1450,6 +1450,9 @@ export class DailyGame extends GolfGame {
         this.writeAll(tabularize("game", "resetvoteskip"));
         this.markTrackStart();
         this.writeAll(this.formatStartTrack(buff, stats));
+        // Staying clients need a fresh dailymode date key after UTC rollover
+        // so share overlay / daily UI don't keep yesterday's dateKey.
+        this.writeAll(tabularize("game", "dailymode", this.dateKey));
     }
 
     /** Single track only - no auto-advance. */
