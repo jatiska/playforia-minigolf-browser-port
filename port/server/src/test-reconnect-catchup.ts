@@ -147,6 +147,39 @@ async function main(): Promise<void> {
         throw new Error("catchup after match end must not send starttrack");
     }
     console.log("[OK] reconnect catchup replays game end when match is over");
+
+    // Turn-based reconnect must replay the current turn pointer.
+    const turnGame = new MultiGame(
+        creator,
+        101,
+        "TurnCatchup",
+        "-",
+        3,
+        0,
+        0,
+        10,
+        60,
+        0,
+        1,
+        0,
+        0,
+        3,
+        tm,
+        true,
+    );
+    turnGame.isPublic = false;
+    (turnGame as unknown as { trackStartedAtMs: number }).trackStartedAtMs = performance.now();
+    (turnGame as unknown as { currentTrack: number }).currentTrack = 0;
+    (turnGame as unknown as { playStatus: string }).playStatus = "fff";
+    (turnGame as unknown as { currentTurn: number }).currentTurn = 1;
+
+    sent.length = 0;
+    turnGame.sendReconnectResync(creator);
+    if (!sent.some((b) => b === "game\tstartturn\t1")) {
+        throw new Error(`turn-based catchup must include startturn; got: ${JSON.stringify(sent)}`);
+    }
+    console.log("[OK] turn-based reconnect catchup replays startturn");
+
     process.exit(0);
 }
 
