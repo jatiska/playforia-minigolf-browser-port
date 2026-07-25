@@ -378,8 +378,8 @@ async function main(): Promise<void> {
         // Fake the UTC date rollover by rewinding dailyGame.dateKey. The next
         // getDailyGame() call (any daily-select) will trip rotateIfNewDay.
         const dgRef = (server.golfServer as unknown as { dailyGame: { dateKey: string } }).dailyGame;
-        const stashedDate = dgRef.dateKey;
-        dgRef.dateKey = "1999-01-01";
+        const fakeStaleDate = "1999-01-01";
+        dgRef.dateKey = fakeStaleDate;
 
         // I joins → rotation fires with H (id=1) still in the room.
         const iCli = new Client("I");
@@ -390,6 +390,14 @@ async function main(): Promise<void> {
         // H receives the rotation's broadcast starttrack. Post-fix the buff is
         // length=numberIndex (>= H.id+1) so H's client sees their own slot.
         const hStartTrack = await h.waitFor((s) => /^d \d+ game\tstarttrack\t/.test(s), "H rollover starttrack");
+        const hDailyMode = await h.waitFor((s) => /^d \d+ game\tdailymode\t/.test(s), "H rollover dailymode");
+        const hDailyDate = hDailyMode.split("\t")[2] ?? "";
+        if (hDailyDate === fakeStaleDate) {
+            throw new Error(
+                `staying client must receive refreshed dailymode after rollover; still saw stale key "${hDailyDate}"`,
+            );
+        }
+        console.log("[OK] day rollover refreshes dailymode for staying clients");
         const hStartPlayStatus = hStartTrack.split("\t")[2] ?? "";
         if (hStartPlayStatus.length <= hid) {
             throw new Error(
@@ -417,8 +425,6 @@ async function main(): Promise<void> {
         }
         console.log("[OK] day rollover with sparse-id occupant: shot lands post-rotation");
 
-        // Restore for any later assertions / clean exit.
-        dgRef.dateKey = stashedDate;
         g.close();
         h.close();
         iCli.close();
