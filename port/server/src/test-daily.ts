@@ -10,6 +10,7 @@
 import * as path from "node:path";
 import { WebSocket } from "ws";
 import { startServer, type RunningServer } from "./main.ts";
+import { todayDateKey } from "./server.ts";
 
 const PORT = 4248;
 const HOST = "127.0.0.1";
@@ -390,6 +391,13 @@ async function main(): Promise<void> {
         // H receives the rotation's broadcast starttrack. Post-fix the buff is
         // length=numberIndex (>= H.id+1) so H's client sees their own slot.
         const hStartTrack = await h.waitFor((s) => /^d \d+ game\tstarttrack\t/.test(s), "H rollover starttrack");
+        const hDailyMode = await h.waitFor((s) => /^d \d+ game\tdailymode\t/.test(s), "H rollover dailymode");
+        const rolloverDateKey = hDailyMode.split("\t")[2] ?? "";
+        if (rolloverDateKey !== todayDateKey()) {
+            throw new Error(
+                `day rollover must refresh dailymode date key; got "${rolloverDateKey}", want "${todayDateKey()}"`,
+            );
+        }
         const hStartPlayStatus = hStartTrack.split("\t")[2] ?? "";
         if (hStartPlayStatus.length <= hid) {
             throw new Error(
