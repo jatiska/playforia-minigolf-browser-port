@@ -389,7 +389,16 @@ async function main(): Promise<void> {
 
         // H receives the rotation's broadcast starttrack. Post-fix the buff is
         // length=numberIndex (>= H.id+1) so H's client sees their own slot.
+        const fakeStaleDate = "1999-01-01";
         const hStartTrack = await h.waitFor((s) => /^d \d+ game\tstarttrack\t/.test(s), "H rollover starttrack");
+        const hDailyMode = await h.waitFor((s) => /^d \d+ game\tdailymode\t/.test(s), "H rollover dailymode");
+        const hDailyDate = hDailyMode.split("\t")[2] ?? "";
+        if (hDailyDate === fakeStaleDate) {
+            throw new Error(
+                `staying client must receive refreshed dailymode after rollover; still saw stale key "${hDailyDate}"`,
+            );
+        }
+        console.log("[OK] day rollover refreshes dailymode for staying clients");
         const hStartPlayStatus = hStartTrack.split("\t")[2] ?? "";
         if (hStartPlayStatus.length <= hid) {
             throw new Error(
