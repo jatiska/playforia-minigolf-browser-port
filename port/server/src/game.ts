@@ -1450,6 +1450,9 @@ export class DailyGame extends GolfGame {
         this.writeAll(tabularize("game", "resetvoteskip"));
         this.markTrackStart();
         this.writeAll(this.formatStartTrack(buff, stats));
+        // Staying clients already have dailyMode set from join, but day
+        // rotation swaps the date key — re-emit so share/replay UI refreshes.
+        this.writeAll(tabularize("game", "dailymode", this.dateKey));
     }
 
     /** Single track only - no auto-advance. */
