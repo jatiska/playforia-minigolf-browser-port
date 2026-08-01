@@ -399,6 +399,18 @@ async function main(): Promise<void> {
             );
         }
 
+        // Staying clients must refresh dailyDateKey on rollover; otherwise
+        // showDailyShareOverlay writes to yesterday's localStorage key.
+        const hDailyMode = await h.waitFor((s) => /^d \d+ game\tdailymode\t/.test(s), "H rollover dailymode");
+        const hDailyDate = hDailyMode.split("\t")[2] ?? "";
+        if (hDailyDate !== stashedDate) {
+            throw new Error(
+                `rotation dailymode to sparse-id H carried date="${hDailyDate}"; want "${stashedDate}". ` +
+                `Pre-fix bug: broadcastStartTrack omitted dailymode so staying clients kept stale dailyDateKey.`,
+            );
+        }
+        console.log("[OK] day rollover re-broadcasts dailymode to staying clients");
+
         // H tries to shoot. Pre-fix the server's beginstroke gate silently
         // rejected (playStatus too short for H's id). Reuse the encoded
         // ball/mouse coords from the earlier A-shoots-B-shoots phase.
