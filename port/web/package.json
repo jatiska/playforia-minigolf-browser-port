@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test --experimental-strip-types src/**/*.test.ts"
+    "test": "node --test --experimental-strip-types --test-concurrency=1 src/**/*.test.ts src/*.test.ts"
   },
   "dependencies": {
     "@minigolf/shared": "*"
