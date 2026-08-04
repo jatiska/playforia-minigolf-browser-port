@@ -391,6 +391,18 @@ async function main(): Promise<void> {
         // length=numberIndex (>= H.id+1) so H's client sees their own slot.
         const hStartTrack = await h.waitFor((s) => /^d \d+ game\tstarttrack\t/.test(s), "H rollover starttrack");
         const hStartPlayStatus = hStartTrack.split("\t")[2] ?? "";
+        // Staying clients must refresh dailyDateKey on rollover; otherwise
+        // finishing after rollover writes completion to yesterday's key.
+        const hDailyMode = await h.waitFor((s) => /^d \d+ game\tdailymode\t/.test(s), "H rollover dailymode");
+        const hDailyDate = hDailyMode.split("\t")[2] ?? "";
+        if (hDailyDate !== stashedDate) {
+            throw new Error(
+                `rotation dailymode to sparse-id H carried date="${hDailyDate}"; want "${stashedDate}". ` +
+                `Pre-fix bug: broadcastStartTrack omitted dailymode so staying clients kept stale dailyDateKey.`,
+            );
+        }
+        console.log("[OK] day rollover re-broadcasts dailymode to staying clients");
+
         if (hStartPlayStatus.length <= hid) {
             throw new Error(
                 `rotation starttrack to sparse-id H carried playStatus="${hStartPlayStatus}" ` +
