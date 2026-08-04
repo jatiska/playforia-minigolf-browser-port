@@ -1409,9 +1409,14 @@ export class GamePanel implements Panel {
       // `dailyTLine` null - hiding the "Copy replay link" button in the share
       // overlay. The fields are harmless to populate for non-daily rooms; the
       // button-render check requires both daily mode and recorded strokes.
+      // Same-track resync (reconnect catchup) re-sends starttrack without
+      // changing the map; keep recorded strokes so the share overlay can
+      // still build a replay link after a mid-run reconnect.
+      if (this.dailyTLine !== tLine) {
+        this.dailyReplayStrokes = [];
+        this.dailyResultRecorded = false;
+      }
       this.dailyTLine = tLine;
-      this.dailyReplayStrokes = [];
-      this.dailyResultRecorded = false;
 
       this.setStatus(t("Port_Game_ClickToShoot", "Click to shoot when you're ready."));
       this.removeOverlay();
